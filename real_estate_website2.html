@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Real Estate — Landing</title>
+
+    <!-- Tailwind CSS (Play CDN for quick prototype) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      /* Small helpers for modal backdrop & leaflet height */
+      #map {
+        height: 420px;
+      }
+      .modal-backdrop {
+        background: rgba(0, 0, 0, 0.5);
+      }
+
+      /* Animation for hamburger menu */
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .mobile-menu {
+        animation: fadeIn 0.3s ease-out forwards;
+      }
+
+      /* Hamburger icon transitions */
+      .hamburger-top,
+      .hamburger-middle,
+      .hamburger-bottom {
+        transition: all 0.3s ease;
+      }
+
+      .open .hamburger-top {
+        transform: rotate(45deg) translateY(6px) translateX(6px);
+      }
+
+      .open .hamburger-middle {
+        opacity: 0;
+      }
+
+      .open .hamburger-bottom {
+        transform: rotate(-45deg) translateY(-6px) translateX(6px);
+      }
+
+      /* Property card hover animation */
+      .property-card {
+        transition: all 0.3s ease;
+      }
+
+      .property-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Contact form animation */
+      @keyframes slideUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .contact-form {
+        animation: slideUp 0.5s ease-out forwards;
+      }
+    </style>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+    <!-- Font Awesome for icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+  <body class="bg-gray-50 text-gray-800 leading-relaxed">
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+      <div
+        class="container mx-auto px-4 py-4 flex items-center justify-between"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-md bg-red-500 flex items-center justify-center text-white font-bold"
+          >
+            RE
+          </div>
+          <h1 class="text-lg font-semibold">PropertyShowcase</h1>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden md:flex gap-6 items-center text-sm text-gray-600">
+          <a href="#" class="hover:text-gray-900 transition">Home</a>
+          <a href="#properties" class="hover:text-gray-900 transition"
+            >Properties</a
+          >
+          <a href="#contact" class="hover:text-gray-900 transition">Contact</a>
+        </nav>
+
+        <!-- Mobile Hamburger Button -->
+        <button id="mobile-menu-button" class="md:hidden focus:outline-none">
+          <div class="space-y-2">
+            <span class="block w-6 h-0.5 bg-gray-600 hamburger-top"></span>
+            <span class="block w-6 h-0.5 bg-gray-600 hamburger-middle"></span>
+            <span class="block w-6 h-0.5 bg-gray-600 hamburger-bottom"></span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Mobile Menu (hidden by default) -->
+      <div
+        id="mobile-menu"
+        class="hidden md:hidden mobile-menu bg-white border-t"
+      >
+        <div class="container mx-auto px-4 py-3 flex flex-col gap-3">
+          <a href="#" class="py-2 hover:text-red-500 transition">Home</a>
+          <a href="#properties" class="py-2 hover:text-red-500 transition"
+            >Properties</a
+          >
+          <a href="#contact" class="py-2 hover:text-red-500 transition"
+            >Contact</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <!-- HERO -->
+    <section class="container mx-auto px-4 py-10">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+        <div class="md:col-span-2">
+          <h2 class="text-3xl md:text-4xl font-bold">Find your next home</h2>
+          <p class="text-gray-600 mt-2">
+            Search properties by price, location, availability and more. Click
+            any listing for details.
+          </p>
+
+          <!-- Filters -->
+          <div class="mt-6 bg-white p-4 rounded-lg shadow-sm">
+            <form
+              id="filterForm"
+              class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3"
+            >
+              <input
+                id="qLocation"
+                type="text"
+                placeholder="Location (e.g. Lagos)"
+                class="col-span-1 sm:col-span-1 lg:col-span-2 px-3 py-2 border rounded focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+              />
+              <input
+                id="minPrice"
+                type="number"
+                placeholder="Min price"
+                class="px-3 py-2 border rounded focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+              />
+              <input
+                id="maxPrice"
+                type="number"
+                placeholder="Max price"
+                class="px-3 py-2 border rounded focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+              />
+              <select
+                id="availability"
+                class="px-3 py-2 border rounded focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+              >
+                <option value="">Any availability</option>
+                <option value="Available">Available</option>
+                <option value="Sold">Sold</option>
+              </select>
+              <button
+                type="button"
+                id="applyFilters"
+                class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 transition transform hover:scale-105"
+              >
+                Search
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="hidden md:block">
+          <div
+            class="bg-white p-4 rounded-lg shadow-sm transition transform hover:scale-105"
+          >
+            <h3 class="font-semibold">Quick Stats</h3>
+            <div class="mt-3 space-y-2 text-sm text-gray-600">
+              <div>
+                Properties: <span id="statCount" class="font-medium">0</span>
+              </div>
+              <div>
+                Locations: <span id="statLocations" class="font-medium">0</span>
+              </div>
+              <div>
+                Avg. Price:
+                <span id="statAvgPrice" class="font-medium">₦0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN: LISTINGS + MAP -->
+    <main class="container mx-auto px-4 mb-24">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Listings -->
+        <section id="properties" class="lg:col-span-2">
+          <h3 class="text-xl font-semibold mb-4">Featured Properties</h3>
+          <div id="cards" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- Map -->
+        <aside>
+          <h3 class="text-xl font-semibold mb-4">Explore Locations</h3>
+          <div id="map" class="rounded-lg shadow-sm overflow-hidden"></div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- CONTACT SECTION -->
+    <section id="contact" class="bg-white py-16 border-t">
+      <div class="container mx-auto px-4">
+        <h3 class="text-2xl font-bold text-center mb-2">Contact Us</h3>
+        <p class="text-gray-600 text-center max-w-2xl mx-auto mb-10">
+          Have questions about a property? Our agents are ready to help you find
+          your dream home.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <!-- Contact Form -->
+          <div class="bg-white p-6 rounded-lg shadow-sm contact-form">
+            <form id="contactForm" class="space-y-4">
+              <div>
+                <label
+                  for="name"
+                  class="block text-sm font-medium text-gray-700 mb-1"
+                  >Name</label
+                >
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  required
+                  class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+                />
+              </div>
+
+              <div>
+                <label
+                  for="email"
+                  class="block text-sm font-medium text-gray-700 mb-1"
+                  >Email</label
+                >
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  required
+                  class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+                />
+              </div>
+
+              <div>
+                <label
+                  for="phone"
+                  class="block text-sm font-medium text-gray-700 mb-1"
+                  >Phone</label
+                >
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+                />
+              </div>
+
+              <div>
+                <label
+                  for="message"
+                  class="block text-sm font-medium text-gray-700 mb-1"
+                  >Message</label
+                >
+                <textarea
+                  id="message"
+                  name="message"
+                  rows="4"
+                  required
+                  class="w-full px-3 py-2 border rounded focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+                ></textarea>
+              </div>
+
+              <button
+                type="submit"
+                class="bg-red-500 text-white px-6 py-3 rounded hover:bg-red-600 transition transform hover:scale-105 w-full"
+              >
+                Send Message <i class="fas fa-paper-plane ml-2"></i>
+              </button>
+            </form>
+          </div>
+
+          <!-- Contact Info -->
+          <div class="space-y-6">
+            <div class="p-6 bg-gray-50 rounded-lg">
+              <h4 class="font-semibold mb-3 flex items-center gap-2">
+                <i class="fas fa-map-marker-alt text-red-500"></i> Our Office
+              </h4>
+              <p class="text-gray-600">
+                123 Real Estate Avenue<br />Victoria Island, Lagos<br />Nigeria
+              </p>
+            </div>
+
+            <div class="p-6 bg-gray-50 rounded-lg">
+              <h4 class="font-semibold mb-3 flex items-center gap-2">
+                <i class="fas fa-phone-alt text-red-500"></i> Call Us
+              </h4>
+              <p class="text-gray-600">
+                +234 812 345 6789<br />Mon-Fri: 9am - 6pm
+              </p>
+            </div>
+
+            <div class="p-6 bg-gray-50 rounded-lg">
+              <h4 class="font-semibold mb-3 flex items-center gap-2">
+                <i class="fas fa-envelope text-red-500"></i> Email Us
+              </h4>
+              <p class="text-gray-600">
+                info@propertyexample.com<br />sales@propertyexample.com
+              </p>
+            </div>
+
+            <div class="flex gap-4 mt-4">
+              <a
+                href="#"
+                class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 hover:bg-red-500 hover:text-white transition"
+              >
+                <i class="fab fa-facebook-f"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 hover:bg-red-500 hover:text-white transition"
+              >
+                <i class="fab fa-twitter"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 hover:bg-red-500 hover:text-white transition"
+              >
+                <i class="fab fa-instagram"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 hover:bg-red-500 hover:text-white transition"
+              >
+                <i class="fab fa-linkedin-in"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="bg-gray-800 text-white py-8">
+      <div class="container mx-auto px-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div>
+            <h4 class="text-lg font-semibold mb-4">PropertyShowcase</h4>
+            <p class="text-gray-400">
+              Finding your dream home since 2010. We specialize in luxury
+              properties across Nigeria.
+            </p>
+          </div>
+
+          <div>
+            <h4 class="text-lg font-semibold mb-4">Quick Links</h4>
+            <ul class="space-y-2">
+              <li>
+                <a href="#" class="text-gray-400 hover:text-white transition"
+                  >Home</a
+                >
+              </li>
+              <li>
+                <a
+                  href="#properties"
+                  class="text-gray-400 hover:text-white transition"
+                  >Properties</a
+                >
+              </li>
+              <li>
+                <a
+                  href="#contact"
+                  class="text-gray-400 hover:text-white transition"
+                  >Contact</a
+                >
+              </li>
+              <li>
+                <a href="#" class="text-gray-400 hover:text-white transition"
+                  >About Us</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 class="text-lg font-semibold mb-4">Services</h4>
+            <ul class="space-y-2">
+              <li>
+                <a href="#" class="text-gray-400 hover:text-white transition"
+                  >Property Sales</a
+                >
+              </li>
+              <li>
+                <a href="#" class="text-gray-400 hover:text-white transition"
+                  >Property Rentals</a
+                >
+              </li>
+              <li>
+                <a href="#" class="text-gray-400 hover:text-white transition"
+                  >Property Valuation</a
+                >
+              </li>
+              <li>
+                <a href="#" class="text-gray-400 hover:text-white transition"
+                  >Investment Advice</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 class="text-lg font-semibold mb-4">Newsletter</h4>
+            <p class="text-gray-400 mb-2">
+              Subscribe to get updates on new properties.
+            </p>
+            <form class="flex">
+              <input
+                type="email"
+                placeholder="Your email"
+                class="px-3 py-2 rounded-l focus:outline-none text-gray-800 w-full"
+              />
+              <button
+                type="submit"
+                class="bg-red-500 px-4 py-2 rounded-r hover:bg-red-600 transition"
+              >
+                <i class="fas fa-paper-plane"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div
+          class="border-t border-gray-700 mt-8 pt-6 text-sm text-gray-400 flex flex-col md:flex-row justify-between items-center"
+        >
+          <div>
+            © <span id="year"></span> PropertyShowcase. All rights reserved.
+          </div>
+          <div class="mt-2 md:mt-0">
+            <a href="#" class="hover:text-white transition">Privacy Policy</a> |
+            <a href="#" class="hover:text-white transition">Terms of Service</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- MODAL (hidden by default) -->
+    <div
+      id="modal"
+      class="fixed inset-0 hidden items-center justify-center z-50"
+    >
+      <div class="modal-backdrop absolute inset-0"></div>
+
+      <div
+        id="modalCard"
+        class="relative bg-white rounded-2xl shadow-2xl w-[92%] md:w-3/4 lg:w-2/3 max-h-[90vh] overflow-auto transform transition-all duration-300 ease-in-out opacity-0 translate-y-6 scale-95"
+      >
+        <!-- close button -->
+        <button
+          id="modalClose"
+          class="absolute right-3 top-3 bg-white rounded-full p-2 shadow hover:scale-105 transition"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M10 8.586l4.95-4.95a1 1 0 111.414 1.414L11.414 10l4.95 4.95a1 1 0 01-1.414 1.414L10 11.414l-4.95 4.95a1 1 0 01-1.414-1.414L8.586 10 3.636 5.05A1 1 0 115.05 3.636L10 8.586z"
+              clip-rule="evenodd"
+            />
+          </svg>
+        </button>
+
+        <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div>
+            <!-- Carousel -->
+            <div class="relative overflow-hidden rounded-lg">
+              <img
+                id="modalImage"
+                src="https://via.placeholder.com/800x520"
+                alt="property"
+                class="w-full object-cover h-80"
+              />
+              <button
+                id="prevImg"
+                class="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 p-2 rounded-full shadow hover:bg-white transition"
+              >
+                ◀
+              </button>
+              <button
+                id="nextImg"
+                class="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 p-2 rounded-full shadow hover:bg-white transition"
+              >
+                ▶
+              </button>
+            </div>
+
+            <!-- thumbnails -->
+            <div id="thumbs" class="mt-3 flex gap-2 overflow-x-auto pb-2">
+              <!-- Thumbnails will be added here -->
+            </div>
+          </div>
+
+          <div>
+            <h2 id="modalTitle" class="text-2xl font-bold"></h2>
+            <div class="flex items-center gap-3 mt-2">
+              <div
+                id="modalPrice"
+                class="text-xl text-red-600 font-semibold"
+              ></div>
+              <span
+                id="modalAvail"
+                class="px-3 py-1 rounded-full text-sm"
+              ></span>
+            </div>
+
+            <div class="mt-3 flex flex-wrap gap-3 text-sm text-gray-600">
+              <span id="modalBeds" class="flex items-center gap-1"
+                ><i class="fas fa-bed"></i> <span></span
+              ></span>
+              <span id="modalBaths" class="flex items-center gap-1"
+                ><i class="fas fa-bath"></i> <span></span
+              ></span>
+              <span id="modalArea" class="flex items-center gap-1"
+                ><i class="fas fa-ruler-combined"></i> <span></span
+              ></span>
+            </div>
+
+            <p id="modalDesc" class="mt-4 text-gray-700"></p>
+
+            <div class="mt-6 grid grid-cols-2 gap-4">
+              <div class="bg-gray-50 p-3 rounded">
+                <h4 class="font-semibold text-sm mb-1">Type</h4>
+                <p id="modalType" class="text-sm text-gray-600"></p>
+              </div>
+              <div class="bg-gray-50 p-3 rounded">
+                <h4 class="font-semibold text-sm mb-1">Year Built</h4>
+                <p id="modalYear" class="text-sm text-gray-600"></p>
+              </div>
+              <div class="bg-gray-50 p-3 rounded">
+                <h4 class="font-semibold text-sm mb-1">Parking</h4>
+                <p id="modalParking" class="text-sm text-gray-600"></p>
+              </div>
+              <div class="bg-gray-50 p-3 rounded">
+                <h4 class="font-semibold text-sm mb-1">Furnishing</h4>
+                <p id="modalFurnish" class="text-sm text-gray-600"></p>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <h4 class="font-semibold">Location</h4>
+              <div
+                id="modalMap"
+                class="h-40 rounded-lg overflow-hidden mt-2"
+              ></div>
+            </div>
+
+            <div class="mt-6 flex gap-3">
+              <a
+                id="contactAgent"
+                href="#"
+                class="bg-red-500 text-white px-6 py-3 rounded hover:bg-red-600 transition transform hover:scale-105 flex-1 text-center"
+              >
+                <i class="fas fa-envelope mr-2"></i> Contact Agent
+              </a>
+              <button
+                id="openExternal"
+                class="px-6 py-3 border rounded hover:bg-gray-50 transition transform hover:scale-105 flex-1"
+              >
+                <i class="fas fa-map-marked-alt mr-2"></i> View Map
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <script>
+      // Real property data with actual image URLs
+      const properties = [
+        {
+          id: 1,
+          title: "Modern 2 Bedroom Apartment in Lekki",
+          price: 65000000,
+          location: "Lekki, Lagos",
+          availability: "Available",
+          images: [
+            "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+          ],
+          desc: "This stylish 2-bedroom apartment is located in the heart of Lekki Phase 1, offering modern fittings and great natural light. The property features a spacious living area, modern kitchen, and a balcony with views of the surrounding area. Close to shopping malls, schools, and Lekki-Ikoyi Link Bridge.",
+          lat: 6.4365,
+          lng: 3.4626,
+          beds: 2,
+          baths: 2,
+          area: "120 sqm",
+          type: "Apartment",
+          year: 2018,
+          parking: "2 Cars",
+          furnish: "Semi-Furnished",
+        },
+        {
+          id: 2,
+          title: "Luxury 5-Bedroom Villa in Banana Island",
+          price: 450000000,
+          location: "Banana Island, Lagos",
+          availability: "Available",
+          images: [
+            "https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+          ],
+          desc: "Exclusive luxury villa in the prestigious Banana Island neighborhood. This property features 5 en-suite bedrooms, a private swimming pool, landscaped garden, and smart home technology. The villa includes a home theater, gym, and staff quarters. 24/7 security and concierge services available.",
+          lat: 6.4464,
+          lng: 3.425,
+          beds: 5,
+          baths: 6,
+          area: "850 sqm",
+          type: "Villa",
+          year: 2020,
+          parking: "4 Cars",
+          furnish: "Fully Furnished",
+        },
+        {
+          id: 3,
+          title: "3-Bedroom Terrace House in Ikoyi",
+          price: 180000000,
+          location: "Ikoyi, Lagos",
+          availability: "Available",
+          images: [
+            "https://images.unsplash.com/photo-1605146769289-440113cc3d00?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1600566752229-250ed79470f6?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+          ],
+          desc: "Beautiful terrace house in a quiet neighborhood of Ikoyi. This property features 3 bedrooms (all en-suite), a spacious living area, modern kitchen, and a small garden. The house is within walking distance to restaurants, shopping centers, and the Falomo Bridge.",
+          lat: 6.4527,
+          lng: 3.435,
+          beds: 3,
+          baths: 3,
+          area: "280 sqm",
+          type: "Terrace House",
+          year: 2015,
+          parking: "2 Cars",
+          furnish: "Fully Furnished",
+        },
+        {
+          id: 4,
+          title: "4-Bedroom Duplex in Victoria Island",
+          price: 320000000,
+          location: "Victoria Island, Lagos",
+          availability: "Sold",
+          images: [
+            "https://images.unsplash.com/photo-1600585152220-90363fe7e115?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+          ],
+          desc: "Elegant 4-bedroom duplex in the heart of Victoria Island. The property features a modern open-plan living area, gourmet kitchen, home office, and a rooftop terrace with panoramic views of Lagos. Located close to business districts, embassies, and premium shopping centers.",
+          lat: 6.4281,
+          lng: 3.4219,
+          beds: 4,
+          baths: 5,
+          area: "450 sqm",
+          type: "Duplex",
+          year: 2019,
+          parking: "3 Cars",
+          furnish: "Fully Furnished",
+        },
+        {
+          id: 5,
+          title: "1-Bedroom Apartment in Yaba",
+          price: 35000000,
+          location: "Yaba, Lagos",
+          availability: "Available",
+          images: [
+            "https://images.unsplash.com/photo-1493809842364-78817add7ffb?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1484154218962-a197022b5858?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+          ],
+          desc: "Compact and modern 1-bedroom apartment in the vibrant Yaba area. Perfect for young professionals, this apartment features a combined living/kitchen area, comfortable bedroom, and modern bathroom. Close to tech companies, universities, and public transportation.",
+          lat: 6.4957,
+          lng: 3.3789,
+          beds: 1,
+          baths: 1,
+          area: "65 sqm",
+          type: "Apartment",
+          year: 2021,
+          parking: "1 Car",
+          furnish: "Semi-Furnished",
+        },
+        {
+          id: 6,
+          title: "6-Bedroom Mansion in Asokoro",
+          price: 600000000,
+          location: "Asokoro, Abuja",
+          availability: "Available",
+          images: [
+            "https://images.unsplash.com/photo-1605146768851-eda79da39897?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1600566752355-35792bedcfea?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+            "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+          ],
+          desc: "Magnificent 6-bedroom mansion in the exclusive Asokoro district of Abuja. This palatial residence features a grand entrance, marble floors, indoor pool, home cinema, and staff quarters. The property sits on 2 acres of landscaped gardens with mature trees and a tennis court.",
+          lat: 9.0625,
+          lng: 7.5192,
+          beds: 6,
+          baths: 7,
+          area: "1200 sqm",
+          type: "Mansion",
+          year: 2017,
+          parking: "6 Cars",
+          furnish: "Fully Furnished",
+        },
+      ];
+
+      // DOM elements
+      const cards = document.getElementById("cards");
+      const statCount = document.getElementById("statCount");
+      const statLocations = document.getElementById("statLocations");
+      const statAvgPrice = document.getElementById("statAvgPrice");
+      const yearSpan = document.getElementById("year");
+
+      // Filter controls
+      const qLocation = document.getElementById("qLocation");
+      const minPrice = document.getElementById("minPrice");
+      const maxPrice = document.getElementById("maxPrice");
+      const availability = document.getElementById("availability");
+      const applyFilters = document.getElementById("applyFilters");
+
+      // Modal elements
+      const modal = document.getElementById("modal");
+      const modalCard = document.getElementById("modalCard");
+      const modalClose = document.getElementById("modalClose");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalPrice = document.getElementById("modalPrice");
+      const modalDesc = document.getElementById("modalDesc");
+      const modalAvail = document.getElementById("modalAvail");
+      const modalImage = document.getElementById("modalImage");
+      const prevImg = document.getElementById("prevImg");
+      const nextImg = document.getElementById("nextImg");
+      const thumbs = document.getElementById("thumbs");
+      const modalMapContainer = document.getElementById("modalMap");
+      const openExternal = document.getElementById("openExternal");
+
+      // Property detail elements
+      const modalBeds = document
+        .getElementById("modalBeds")
+        .querySelector("span");
+      const modalBaths = document
+        .getElementById("modalBaths")
+        .querySelector("span");
+      const modalArea = document
+        .getElementById("modalArea")
+        .querySelector("span");
+      const modalType = document.getElementById("modalType");
+      const modalYear = document.getElementById("modalYear");
+      const modalParking = document.getElementById("modalParking");
+      const modalFurnish = document.getElementById("modalFurnish");
+
+      // Mobile menu elements
+      const mobileMenuButton = document.getElementById("mobile-menu-button");
+      const mobileMenu = document.getElementById("mobile-menu");
+
+      // Contact form
+      const contactForm = document.getElementById("contactForm");
+
+      let modalMap = null;
+      let mainMap = null;
+      let markers = [];
+      let currentImgs = [];
+      let currentImgIndex = 0;
+
+      // Utility: format currency
+      function formatCurrency(n) {
+        return new Intl.NumberFormat("en-NG", {
+          style: "currency",
+          currency: "NGN",
+          maximumFractionDigits: 0,
+        }).format(n);
+      }
+
+      // Calculate average price
+      function calculateAvgPrice(list) {
+        if (!list.length) return 0;
+        const total = list.reduce((sum, p) => sum + p.price, 0);
+        return Math.round(total / list.length);
+      }
+
+      // Render property cards
+      function renderProperties(list) {
+        cards.innerHTML = "";
+        if (!list.length) {
+          cards.innerHTML =
+            '<div class="col-span-full p-6 bg-white rounded text-center">No properties found matching your criteria.</div>';
+          statCount.textContent = 0;
+          statLocations.textContent = 0;
+          statAvgPrice.textContent = formatCurrency(0);
+          return;
+        }
+
+        list.forEach((p) => {
+          const card = document.createElement("article");
+          card.className =
+            "bg-white rounded-lg overflow-hidden shadow hover:shadow-lg transition transform hover:-translate-y-1 property-card";
+          card.innerHTML = `
+          <div class="relative">
+            <img src="${p.images[0]}" alt="${
+            p.title
+          }" class="w-full h-44 object-cover" loading="lazy" />
+            <span class="absolute left-3 top-3 bg-white/90 px-2 py-1 rounded text-sm font-medium">${
+              p.location
+            }</span>
+            <span class="absolute right-3 top-3 px-2 py-1 rounded text-sm font-medium ${
+              p.availability === "Available"
+                ? "bg-green-100 text-green-800"
+                : "bg-gray-100 text-gray-700"
+            }">${p.availability}</span>
+          </div>
+          <div class="p-4">
+            <h4 class="font-semibold mb-1">${p.title}</h4>
+            <div class="text-red-600 font-semibold">${formatCurrency(
+              p.price
+            )}</div>
+            <div class="flex gap-3 mt-2 text-xs text-gray-500">
+              <span><i class="fas fa-bed mr-1"></i> ${p.beds}</span>
+              <span><i class="fas fa-bath mr-1"></i> ${p.baths}</span>
+              <span><i class="fas fa-ruler-combined mr-1"></i> ${p.area}</span>
+            </div>
+            <p class="text-sm text-gray-600 mt-2">${p.desc.substring(
+              0,
+              80
+            )}...</p>
+            <div class="mt-4">
+              <button data-id="${
+                p.id
+              }" class="w-full openDetails bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 transition transform hover:scale-105">View Details</button>
+            </div>
+          </div>
+        `;
+          cards.appendChild(card);
+        });
+
+        statCount.textContent = list.length;
+        const uniqueLocs = new Set(list.map((p) => p.location));
+        statLocations.textContent = uniqueLocs.size;
+        statAvgPrice.textContent = formatCurrency(calculateAvgPrice(list));
+
+        // attach click handlers
+        document.querySelectorAll(".openDetails").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            const id = Number(e.currentTarget.dataset.id);
+            const prop = properties.find((x) => x.id === id);
+            if (prop) openModal(prop);
+          });
+        });
+      }
+
+      // Initialize main leaflet map
+      function initMainMap() {
+        mainMap = L.map("map").setView([7.5, 4.5], 6);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "© OpenStreetMap",
+        }).addTo(mainMap);
+
+        // markers
+        markers.forEach((mark) => mainMap.removeLayer(mark));
+        markers = [];
+
+        properties.forEach((p) => {
+          const m = L.marker([p.lat, p.lng])
+            .addTo(mainMap)
+            .bindPopup(
+              `<b>${p.title}</b><br>${p.location}<br>${formatCurrency(p.price)}`
+            );
+          m.on("click", () => openModal(p));
+          markers.push(m);
+        });
+      }
+
+      // Open modal & populate
+      function openModal(prop) {
+        modal.classList.remove("hidden");
+        // small delay to animate in
+        requestAnimationFrame(() => {
+          modalCard.classList.remove("opacity-0", "translate-y-6", "scale-95");
+          modalCard.classList.add("opacity-100", "translate-y-0", "scale-100");
+        });
+
+        modalTitle.textContent = prop.title;
+        modalPrice.textContent = formatCurrency(prop.price);
+        modalDesc.textContent = prop.desc;
+        modalAvail.textContent = prop.availability;
+        modalAvail.className =
+          "px-3 py-1 rounded-full text-sm font-medium " +
+          (prop.availability === "Available"
+            ? "bg-green-100 text-green-800"
+            : "bg-gray-100 text-gray-700");
+
+        // Property details
+        modalBeds.textContent = prop.beds;
+        modalBaths.textContent = prop.baths;
+        modalArea.textContent = prop.area;
+        modalType.textContent = prop.type;
+        modalYear.textContent = prop.year;
+        modalParking.textContent = prop.parking;
+        modalFurnish.textContent = prop.furnish;
+
+        // images
+        currentImgs = prop.images.slice();
+        currentImgIndex = 0;
+        modalImage.src = currentImgs[currentImgIndex];
+        modalImage.alt = prop.title;
+
+        // thumbnails
+        thumbs.innerHTML = "";
+        currentImgs.forEach((src, idx) => {
+          const t = document.createElement("img");
+          t.src = src;
+          t.alt = `${prop.title} - Image ${idx + 1}`;
+          t.className =
+            "w-20 h-12 object-cover rounded cursor-pointer border-2 hover:border-red-500 transition " +
+            (idx === currentImgIndex ? "border-red-500" : "border-transparent");
+          t.addEventListener("click", () => {
+            currentImgIndex = idx;
+            updateCarousel();
+          });
+          thumbs.appendChild(t);
+        });
+
+        // next/prev
+        prevImg.onclick = () => {
+          currentImgIndex =
+            (currentImgIndex - 1 + currentImgs.length) % currentImgs.length;
+          updateCarousel();
+        };
+        nextImg.onclick = () => {
+          currentImgIndex = (currentImgIndex + 1) % currentImgs.length;
+          updateCarousel();
+        };
+
+        // modal map
+        setTimeout(() => {
+          if (modalMap) {
+            modalMap.remove();
+            modalMap = null;
+          }
+          modalMap = L.map(modalMapContainer).setView([prop.lat, prop.lng], 14);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+          }).addTo(modalMap);
+          L.marker([prop.lat, prop.lng])
+            .addTo(modalMap)
+            .bindPopup(prop.title)
+            .openPopup();
+          setTimeout(() => {
+            modalMap.invalidateSize();
+          }, 200);
+        }, 300);
+
+        openExternal.onclick = () => {
+          const url = `https://www.openstreetmap.org/?mlat=${prop.lat}&mlon=${prop.lng}#map=18/${prop.lat}/${prop.lng}`;
+          window.open(url, "_blank");
+        };
+
+        // contact link
+        const contactAgent = document.getElementById("contactAgent");
+        contactAgent.href = `mailto:agent@propertyexample.com?subject=Inquiry about ${encodeURIComponent(
+          prop.title
+        )}&body=Hi,%0AI'd like to know more about ${prop.title} (${
+          prop.location
+        }).%0A%0APlease contact me with more details.`;
+      }
+
+      function updateCarousel() {
+        modalImage.src = currentImgs[currentImgIndex];
+        // Smooth transition effect
+        modalImage.classList.add("opacity-0");
+        setTimeout(() => {
+          modalImage.classList.remove("opacity-0");
+        }, 200);
+
+        // update thumbnail borders
+        Array.from(thumbs.children).forEach((el, idx) => {
+          el.classList.toggle("border-red-500", idx === currentImgIndex);
+          el.classList.toggle("border-transparent", idx !== currentImgIndex);
+        });
+      }
+
+      // Close modal
+      function closeModal() {
+        modalCard.classList.add("opacity-0", "translate-y-6", "scale-95");
+        modalCard.classList.remove("opacity-100", "translate-y-0", "scale-100");
+        setTimeout(() => {
+          modal.classList.add("hidden");
+          if (modalMap) {
+            modalMap.remove();
+            modalMap = null;
+          }
+        }, 250);
+      }
+
+      modalClose.addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      // Apply filters
+      function applyFilterLogic() {
+        const loc = qLocation.value.trim().toLowerCase();
+        const min = Number(minPrice.value) || 0;
+        const max = Number(maxPrice.value) || Infinity;
+        const avail = availability.value;
+
+        const filtered = properties.filter((p) => {
+          if (loc && !p.location.toLowerCase().includes(loc)) return false;
+          if (p.price < min) return false;
+          if (p.price > max) return false;
+          if (avail && p.availability !== avail) return false;
+          return true;
+        });
+
+        renderProperties(filtered);
+
+        // re-center map to show filtered markers
+        if (mainMap) {
+          markers.forEach((m) => mainMap.removeLayer(m));
+          markers = [];
+          filtered.forEach((p) => {
+            const m = L.marker([p.lat, p.lng])
+              .addTo(mainMap)
+              .bindPopup(
+                `<b>${p.title}</b><br>${p.location}<br>${formatCurrency(
+                  p.price
+                )}`
+              );
+            m.on("click", () => openModal(p));
+            markers.push(m);
+          });
+          if (filtered.length) {
+            const group = L.featureGroup(markers);
+            mainMap.fitBounds(group.getBounds().pad(0.4));
+          }
+        }
+      }
+
+      applyFilters.addEventListener("click", applyFilterLogic);
+
+      // Handle contact form submission
+      contactForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        // Get form values
+        const name = document.getElementById("name").value;
+        const email = document.getElementById("email").value;
+        const message = document.getElementById("message").value;
+
+        // Here you would typically send the data to a server
+        // For this example, we'll just show an alert
+        alert(
+          `Thank you, ${name}! Your message has been sent. We'll contact you at ${email} shortly.`
+        );
+
+        // Reset the form
+        contactForm.reset();
+      });
+
+      // Toggle mobile menu
+      mobileMenuButton.addEventListener("click", function () {
+        this.classList.toggle("open");
+        mobileMenu.classList.toggle("hidden");
+
+        // Toggle aria-expanded for accessibility
+        const isExpanded = this.getAttribute("aria-expanded") === "true";
+        this.setAttribute("aria-expanded", !isExpanded);
+        mobileMenu.setAttribute("aria-hidden", isExpanded);
+      });
+
+      // Close mobile menu when clicking on a link
+      document.querySelectorAll("#mobile-menu a").forEach((link) => {
+        link.addEventListener("click", () => {
+          mobileMenuButton.classList.remove("open");
+          mobileMenu.classList.add("hidden");
+          mobileMenuButton.setAttribute("aria-expanded", "false");
+          mobileMenu.setAttribute("aria-hidden", "true");
+        });
+      });
+
+      // initial render
+      document.addEventListener("DOMContentLoaded", () => {
+        yearSpan.textContent = new Date().getFullYear();
+        renderProperties(properties);
+        initMainMap();
+
+        // Set up mobile menu accessibility
+        mobileMenuButton.setAttribute("aria-expanded", "false");
+        mobileMenu.setAttribute("aria-hidden", "true");
+      });
+    </script>
+  </body>
+</html>
